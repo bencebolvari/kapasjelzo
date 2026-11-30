@@ -1,0 +1,62 @@
+KAPÁSJELZŐ – telepíthető webalkalmazás (iPhone, Android, gép)
+=============================================================
+
+A mappa tartalma
+----------------
+index.html               – maga az alkalmazás
+manifest.webmanifest     – név, ikon, színek (ettől lesz "alkalmazás")
+sw.js                    – offline működés, a legutóbbi előrejelzés mentése
+*.png                    – ikonok
+
+FONTOS: az alkalmazás csak HTTPS-es tárhelyről telepíthető. Ha a gépeden
+dupla kattintással nyitod meg az index.html-t, működik, de telepíteni,
+offline használni így nem lehet.
+
+
+1. Feltöltés GitHub Pagesre (ingyenes, HTTPS)
+---------------------------------------------
+1. Regisztrálj a https://github.com oldalon (ha még nincs fiókod).
+2. Jobb felül: "+" → "New repository".
+   Név: kapasjelzo   |   Public   |   "Create repository".
+3. Az új oldalon: "uploading an existing file" link
+   (vagy "Add file" → "Upload files").
+4. Húzd be a mappa ÖSSZES fájlját (nem a mappát, hanem a fájlokat),
+   majd lent: "Commit changes".
+5. Settings → bal oldalt "Pages" →
+   Source: "Deploy from a branch", Branch: "main", mappa: "/ (root)" → Save.
+6. 1–2 perc múlva a Pages oldal tetején megjelenik a cím:
+   https://FELHASZNALONEVED.github.io/kapasjelzo/
+
+(Saját cPanel-es tárhelyre is mehet: töltsd fel az összes fájlt egy mappába,
+ és nyisd meg https-sel.)
+
+
+2. Telepítés iPhone-ra
+----------------------
+1. Nyisd meg a fenti címet SAFARIBAN.
+2. Koppints a Megosztás gombra (négyzet felfelé mutató nyíllal).
+3. Görgess le: "Hozzáadás a Főképernyőhöz" → "Hozzáadás".
+4. Kész: a főképernyőn ott az úszós ikon, teljes képernyőn nyílik.
+   Első indításkor engedélyezd a helymeghatározást, ha a
+   "Saját helyem" gombot használod.
+
+Androidon: Chrome → ⋮ menü → "Alkalmazás telepítése" / "Hozzáadás a kezdőképernyőhöz".
+
+
+3. Frissítés (ha később módosítod)
+----------------------------------
+1. Töltsd fel az új index.html-t (a régit felülírva).
+2. Az sw.js első soraiban írd át:  kapasjelzo-app-v1  →  kapasjelzo-app-v2
+   (minden frissítésnél eggyel nagyobbra), és ezt is töltsd fel.
+3. A telefonon az alkalmazás a következő 1–2 megnyitáskor frissül.
+
+
+Jó tudni
+--------
+- Internet nélkül a legutóbb letöltött előrejelzést mutatja (ki is írja, mikorit).
+  Új hely kereséséhez internet kell.
+- A fogási napló és a kedvencek a telefonon, az alkalmazáson belül tárolódnak.
+  A főképernyős alkalmazás és a Safari külön tárhelyet használ, ezért a
+  Safariban felvitt bejegyzések nem jelennek meg az alkalmazásban (és fordítva).
+  Ha törlöd az alkalmazást, a napló is törlődik – időnként mentsd CSV-be
+  (iPhone-on a "Napló letöltése" gomb a Megosztás menüt nyitja: "Mentés a Fájlokba").

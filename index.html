@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kapásjelző</title>
+<meta name="description" content="Mikor kapnak a halak? Kapás-előrejelzés élő időjárás és holdállás alapján.">
+<meta name="theme-color" content="#0f3a4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kapásjelző">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nyugodt, gyakorlati, horgászos
+   IDEA: úszó a vízen – minél jobb a kapás esélye, annál mélyebbre bukik
+   PICTURE: nagy úszó a folyó vízvonalán, mellette az adott óra pontszáma és tényezői
+   COLOUR and TYPE: mély folyókék, nádsárga, úszópiros; Archivo + Source Sans 3
+   LAYOUT: fejléc kereséssel, hős sáv (úszó + tényezők), 7 napos sáv, órás diagram, hold és nap */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a171c);--ink:light-dark(#10232b,#e4eef1);--mute:light-dark(#566c74,#93a8b0);--line:light-dark(#dbe6e9,#1f3640);--card:light-dark(#f1f6f7,#10232b);--river:#0f3a4a;--reed:#e2c26a;--red:#e8412c;--sky:#cfe6ec}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,system-ui,sans-serif}
+html{background:#0f3a4a}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px,env(safe-area-inset-right)) clamp(22px,3.5vw,48px) max(5vw,16px,env(safe-area-inset-left))}
+header.band{padding-top:max(clamp(22px,3.5vw,48px),calc(env(safe-area-inset-top) + 14px))}
+footer.band{padding-bottom:max(clamp(22px,3.5vw,48px),calc(env(safe-area-inset-bottom) + 16px));background:var(--bg)}
+.ioshint{display:flex;gap:12px;align-items:flex-start;background:#0b2d39;border:1px solid var(--reed);border-radius:12px;padding:10px 12px;margin-bottom:16px;color:#eaf4f6}
+.ioshint[hidden]{display:none}
+.ioshint p{margin:0;flex:1}
+.ioshint svg{flex:none;margin-top:2px}
+.ioshint button{min-height:36px;width:36px;padding:0;background:transparent;border:0;color:#a9cdd7;font-size:22px;line-height:1;flex:none}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--river);color:#eaf4f6}
+header .top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;font-weight:800}
+h1 small{display:block;font:500 16px/1.4 "Source Sans 3",sans-serif;color:#a9cdd7;margin-top:4px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid #2c6378;padding:0 14px}
+input,select{background:#0b2d39;color:#eaf4f6}
+input{width:min(240px,60vw)}
+button{background:var(--reed);color:#14262c;border-color:var(--reed);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:#eaf4f6;border-color:#4d8597}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input::placeholder{color:#7fa6b2}
+.combo{position:relative;flex:0 1 300px}
+.combo input{width:100%;padding-right:40px}
+.combo .clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:36px;width:36px;padding:0;background:transparent;border:0;color:#a9cdd7;font-size:22px;line-height:1;display:none}
+.combo.has .clr{display:block}
+#list{position:absolute;z-index:20;left:0;top:calc(100% + 6px);width:max(100%,320px);max-width:calc(100vw - 32px);margin:0;padding:6px;list-style:none;background:#fff;color:#10232b;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:min(360px,60vh);overflow-y:auto}
+#list[hidden]{display:none}
+#list li{padding:9px 12px;border-radius:8px;cursor:pointer;line-height:1.3}
+#list li small{display:block;color:#5a6f77;font-size:14px}
+#list li.act{background:#e5f1f4}
+#list li.info{cursor:default;color:#5a6f77}
+#list mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
+.cur{display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px 14px;background:#0b2d39;border:1px solid #2c6378;border-radius:12px;width:fit-content;max-width:100%}
+.cur svg{flex:none}
+.cur b{font:800 20px/1.2 Archivo,sans-serif;color:#fff}
+.cur span{color:#a9cdd7}
+#status{margin:10px 0 0;min-height:1.4em;color:#a9cdd7}
+#status.err{color:#ffb3a7}
+.hero{background:var(--river);color:#eaf4f6;padding-top:0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center}
+.scene{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:center;gap:10px;background:#0b2d39;border-radius:18px;overflow:hidden}
+.scene svg{width:100%;height:auto;display:block}
+.scorebox{padding:0 clamp(14px,3vw,30px) 0 0;text-align:right}
+.big{font-size:clamp(64px,10vw,112px);line-height:.9;font-weight:800}
+.lbl{font:800 22px/1.2 Archivo,sans-serif;margin-top:6px}
+.when{color:#a9cdd7;margin-top:6px;font-size:15px}
+#fl{transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
+#bob{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){#bob{animation:none}#fl{transition:none}}
+.facts{display:grid;gap:10px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.f b{font-weight:600}.f span{color:#a9cdd7;white-space:nowrap;text-align:right}
+.meter{grid-column:1/-1;height:8px;background:#0b2d39;border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:5px}
+.tips{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.tips li{padding-left:18px;position:relative}
+.tips li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--red)}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 14px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:10px 8px;text-align:center;font-weight:400;min-height:auto}
+.day.on{border-color:var(--red)}
+.day .wd{font-weight:600}.day .sc{font:800 28px/1.1 Archivo,sans-serif;margin:4px 0}
+.day .bw{font-size:13px;color:var(--mute)}
+.day .dot{display:block;height:6px;border-radius:3px;margin:6px auto 0;width:70%}
+.fig{position:relative;min-height:260px;margin-top:6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#chart .hit{fill:transparent;cursor:pointer}
+#chart .night{fill:light-dark(#e6eef1,#0f222a)}
+#chart .tk,#chart .ml{fill:var(--mute);font-size:13px;text-anchor:middle}
+#chart .mj{stroke:var(--red);stroke-width:2;stroke-dasharray:4 4}
+#chart .mn{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:2 4}
+#chart .on{stroke:var(--ink);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.panel{background:var(--card);border-radius:16px;padding:18px}
+.panel h3{margin:0 0 10px;font:800 18px/1.2 Archivo,sans-serif}
+.kv{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:4px 16px}
+.kv dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}.kv dt{color:var(--mute)}
+.moonrow{display:flex;gap:16px;align-items:center;margin-bottom:10px}
+.star{background:transparent;border:0;min-height:40px;width:40px;padding:0;color:var(--reed);display:grid;place-items:center;flex:none}
+.star path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star[aria-pressed=true] path{fill:currentColor}
+.favs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.favs:empty{display:none}
+.chip{display:inline-flex;align-items:center;border:1px solid #2c6378;border-radius:999px;background:#0b2d39;overflow:hidden}
+.chip.on{border-color:var(--reed)}
+.chip button{background:transparent;border:0;border-radius:0;color:#eaf4f6;min-height:38px;font-weight:400;padding:0 12px}
+.chip button.x{padding:0 11px;color:#a9cdd7;border-left:1px solid #2c6378}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px}
+button.sm{min-height:36px;padding:0 12px;font-size:15px}
+.ban{background:#fff1ee;color:#7a1d10;border-left:5px solid var(--red);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.ban.soon{background:#fff8e3;color:#5c4710;border-left-color:var(--reed)}
+.ban[hidden]{display:none}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:28px}
+.bhead h3{margin:0;font:800 20px/1.2 Archivo,sans-serif}
+.best{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.bcard{background:var(--river);color:#eaf4f6;border:2px solid transparent;border-radius:14px;padding:14px 16px;text-align:left;font-weight:400;display:grid;gap:4px;min-height:auto}
+.bcard .n{font:800 30px/1 Archivo,sans-serif}
+.bcard small{color:#a9cdd7;font-size:14px}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.rule{border-top:1px solid var(--line);padding:10px 0}
+.rule:first-child{border-top:0;padding-top:0}
+.rule p{margin:2px 0;color:var(--mute);font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:6px;white-space:nowrap}
+.tag.ok{background:light-dark(#e3f4ee,#123a2f);color:light-dark(#11603f,#8fe0bd)}
+.tag.no{background:light-dark(#fde5e1,#4a1a14);color:light-dark(#9b2213,#ffb3a7)}
+.tag.soon{background:light-dark(#fbf0cf,#3d3313);color:light-dark(#6b520c,#f1d27e)}
+.bait{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.small{font-size:14px;color:var(--mute);margin:8px 0 0}
+.note{color:var(--mute);margin:0 0 14px;max-width:70ch}
+.logf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;background:var(--card);padding:16px;border-radius:16px}
+.logf label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.logf input,.logf select{width:100%;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.logf input::placeholder{color:var(--mute)}
+.lstats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px;align-items:baseline;color:var(--mute)}
+.lstats b{font:800 24px/1 Archivo,sans-serif;color:var(--ink);margin-right:4px}
+.lstats button{min-height:36px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+.del{min-height:36px;padding:0 10px;background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:400}
+.empty{color:var(--mute);padding:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.scroll{overflow-x:auto}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer a{color:inherit}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){form{width:100%}.combo{flex:1 1 100%}.combo input{width:100%}#list{width:100%}.days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.day{flex:0 0 31%;scroll-snap-align:start}.scene{grid-template-columns:minmax(0,1fr)}.scorebox{text-align:left;padding:0 16px 16px}
+  table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack td:empty{display:none}.stack td.num{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap ioshint" id="ioshint" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8" fill="none" stroke="#e2c26a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p><b>Tedd ki a főképernyőre!</b> Koppints a Safari <b>Megosztás</b> gombjára, majd a <b>Hozzáadás a Főképernyőhöz</b> pontra – így alkalmazásként, teljes képernyőn nyílik meg.</p>
+    <button type="button" id="iosx" aria-label="Tipp bezárása">×</button>
+  </div>
+  <div class="wrap top">
+    <h1>Kapásjelző<small>Mikor kapnak a halak? Élő időjárás + holdállás alapján</small></h1>
+    <form id="sf" autocomplete="off">
+      <div class="combo" id="combo">
+        <input id="q" type="text" placeholder="Kezdd el írni a település nevét…" aria-label="Település keresése" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="list" spellcheck="false">
+        <button type="button" class="clr" id="clr" aria-label="Keresés törlése">×</button>
+        <ul id="list" role="listbox" aria-label="Találatok" hidden></ul>
+      </div>
+      <button type="button" class="ghost" id="geo">Saját helyem</button>
+      <select id="sp" aria-label="Halfaj"></select>
+    </form>
+  </div>
+  <div class="wrap">
+    <div class="cur" aria-live="polite">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Z" fill="#e8412c"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
+      <div>Kiválasztott hely: <b id="curName">–</b> <span id="curSub"></span></div>
+      <button type="button" class="star" id="fav" aria-pressed="false" aria-label="Hozzáadás a kedvencekhez" title="Kedvencekhez"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8Z"/></svg></button>
+    </div>
+    <div class="favs" id="favs" aria-label="Kedvenc helyek"></div>
+    <div class="srow"><p id="status" role="status" style="margin:0"></p><button type="button" class="ghost sm" id="refresh">Frissítés</button></div>
+  </div>
+</header>
+
+<section class="band hero">
+  <div class="wrap">
+    <div class="scene">
+      <svg viewBox="0 0 360 300" role="img" aria-label="Úszó a vízen: minél mélyebbre merül, annál jobb a kapás esélye">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b5a70"/><stop offset="1" stop-color="#3f8ca3"/></linearGradient>
+          <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6e7b8"/><stop offset=".55" stop-color="#e2c26a"/><stop offset="1" stop-color="#a8862f"/></linearGradient>
+          <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d3644" stop-opacity=".78"/><stop offset="1" stop-color="#06202a" stop-opacity=".97"/></linearGradient>
+        </defs>
+        <rect width="360" height="170" fill="url(#sky)"/>
+        <g stroke="#2a4a2e" stroke-width="4" stroke-linecap="round" fill="none">
+          <path d="M30 185 Q34 110 22 60"/><path d="M44 185 Q46 120 58 78"/><path d="M58 185 Q60 135 48 104"/>
+          <path d="M318 185 Q322 120 336 84"/><path d="M332 185 Q330 140 318 118"/>
+        </g>
+        <g fill="#6b5a2a"><ellipse cx="22" cy="62" rx="5" ry="16"/><ellipse cx="58" cy="80" rx="5" ry="15"/><ellipse cx="336" cy="86" rx="5" ry="15"/></g>
+        <g id="fl"><g id="bob">
+          <rect x="177" y="70" width="6" height="26" rx="3" fill="#e8412c"/>
+          <rect x="178" y="94" width="4" height="28" fill="#f4f4f0"/>
+          <path d="M180 120 C198 152 203 196 180 232 C157 196 162 152 180 120Z" fill="url(#body)"/>
+          <path d="M180 120 C171 150 168 190 178 226" stroke="#fff8e0" stroke-width="2" fill="none" opacity=".7"/>
+          <rect x="178.5" y="230" width="3" height="28" fill="#5b4a20"/>
+        </g></g>
+        <rect y="170" width="360" height="130" fill="url(#deep)"/>
+        <g fill="none" stroke="#bfe3ec" stroke-opacity=".55">
+          <ellipse cx="180" cy="171" rx="34" ry="5"/><ellipse cx="180" cy="172" rx="66" ry="9" stroke-opacity=".3"/><ellipse cx="180" cy="173" rx="104" ry="13" stroke-opacity=".15"/>
+        </g>
+        <line x1="0" y1="170" x2="360" y2="170" stroke="#bfe3ec" stroke-opacity=".35"/>
+      </svg>
+      <div class="scorebox">
+        <div class="big" id="score">–</div>
+        <div class="lbl" id="label">Betöltés…</div>
+        <div class="when" id="when"></div>
+      </div>
+    </div>
+    <div>
+      <div class="ban" id="ban" role="alert" hidden></div>
+      <div class="facts" id="facts"></div>
+      <ul class="tips" id="tips"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>A következő 7 nap</h2>
+    <div class="days" id="days"></div>
+    <div class="bhead"><h3>Mikor menj? – a 3 legjobb időszak a héten</h3><button type="button" class="sec sm" id="share">Összefoglaló másolása</button></div>
+    <div class="best" id="best"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2 id="chartTitle">Óránkénti előrejelzés</h2>
+    <div class="fig"><svg id="chart" aria-label="Óránkénti kapás-pontszám"></svg></div>
+    <div class="legend">
+      <span><i style="background:#e8412c"></i>Kiváló 75+</span><span><i style="background:#3fa7bf"></i>Jó 60+</span><span><i style="background:#e2c26a"></i>Közepes 45+</span><span><i style="background:#c49a5a"></i>Gyenge 30+</span><span><i style="background:#93a5ab"></i>Rossz</span>
+      <span>Szaggatott piros: hold fő időszaka · szürke: mellék időszak · sötétebb sáv: éjszaka</span>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap cols">
+    <div class="panel"><h3>Hold</h3><div class="moonrow"><svg id="moon" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"></svg><div><div id="mname" style="font-weight:600"></div><div id="mill" style="color:var(--mute)"></div></div></div><dl class="kv" id="mkv"></dl></div>
+    <div class="panel"><h3>Nap és idő</h3><dl class="kv" id="skv"></dl></div>
+    <div class="panel"><h3 id="rulesTitle">Szabályok és csali</h3><div id="rules"></div><div class="bait" id="bait"></div><p class="small">Országos szabályok a 133/2013. (XII. 29.) VM rendelet 9. melléklete szerint. Ha a kezdőnap pihenőnapra esik, a tilalom a következő munkanapon kezdődik; ha az utolsó nap esik pihenőnapra, az előző munkanapon ér véget. A helyi horgászrend szigorúbb lehet – mindig nézd meg a területi jegyed szabályait!</p></div>
+    <div class="panel"><h3>Hogyan számol?</h3><p style="margin:0">Minden órára 0–100 pontot ad hét tényezőből: becsült vízhőmérséklet a választott halfajhoz, légnyomás és annak 3 órás változása, napszak és felhőzet, a hold fő- és mellék időszakai (szolunáris elmélet), szél, csapadék és holdfázis. Zivatarnál a pontszám mindig alacsony. A szélirányt kiírja, de nem pontozza.</p></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0" id="naplo">
+  <div class="wrap">
+    <h2>Fogási napló</h2>
+    <p class="note">Jegyezd fel a fogásaidat: a program mellé menti, hány pontot jelzett akkor az adott helyen. Idővel kiderül, mennyire jön be neked az előrejelzés. Az adatok csak ebben a böngészőben tárolódnak, ezért időnként mentsd le CSV-be.</p>
+    <form class="logf" id="lf" autocomplete="off">
+      <label>Időpont<input type="datetime-local" id="lt" required></label>
+      <label>Halfaj<select id="ls"></select></label>
+      <label>Darab<input type="number" id="ln" min="1" max="999" step="1" value="1" required></label>
+      <label>Súly (kg, összesen)<input type="number" id="lw" min="0" max="500" step="0.01" placeholder="pl. 2,4"></label>
+      <label>Csali / megjegyzés<input type="text" id="lc" maxlength="120" placeholder="pl. csonti, 3 m mély"></label>
+      <button type="submit">Fogás mentése</button>
+    </form>
+    <div class="lstats" id="lstats"></div>
+    <div id="lbody"></div>
+    <div class="row"><button type="button" class="sec" id="lcopy">Napló másolása (CSV)</button><button type="button" class="sec" id="ldl">Napló letöltése (CSV)</button></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">Időjárási adatok: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). A hold helyzetét a program számolja. Becslés horgász-tapasztalatok és időjárás alapján, nem garancia – a víz állapota, a hely és a csali legalább ennyit számít. Internet nélkül a legutóbb letöltött előrejelzést mutatja.</div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const SPECIES={
+  altalanos:{n:'Általános (keszeg, kárász)',min:5,lo:14,hi:24,night:.5,day:.7,shy:.3},
+  ponty:{n:'Ponty',min:8,lo:17,hi:26,night:.75,day:.6,shy:.4},
+  amur:{n:'Amur',min:12,lo:20,hi:28,night:.4,day:.8,shy:.1},
+  csuka:{n:'Csuka',min:2,lo:7,hi:18,night:.25,day:.8,shy:.2},
+  sullo:{n:'Süllő',min:4,lo:10,hi:22,night:.85,day:.35,shy:.9},
+  harcsa:{n:'Harcsa',min:13,lo:20,hi:28,night:1,day:.3,shy:.7}
+};
+const WD=['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'],WDS=['V','H','K','Sze','Cs','P','Szo'];
+const MO=['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
+const validLoc=l=>l&&typeof l.name==='string'&&l.name&&isFinite(l.lat)&&isFinite(l.lon);
+const st={loc:{name:'Dunaújváros',sub:'Fejér, Magyarország',lat:47.9619,lon:18.9355},sp:'altalanos',favs:[],data:null,sun:[],hours:[],days:[],ev:[],day:0,sel:null,fetched:0};
+try{const s=JSON.parse(localStorage.getItem('kapasjelzo')||'null');if(s){if(validLoc(s.loc))st.loc=s.loc;if(SPECIES[s.sp])st.sp=s.sp;if(Array.isArray(s.favs))st.favs=s.favs.filter(validLoc).slice(0,12)}}catch(e){}
+const save=()=>{try{localStorage.setItem('kapasjelzo',JSON.stringify({loc:st.loc,sp:st.sp,favs:st.favs}))}catch(e){}};
+const status=(m,err)=>{const el=$('#status');el.textContent=m;el.className=err?'err':''};
+const coordTxt=(lat,lon)=>Math.abs(lat).toFixed(2)+'° '+(lat>=0?'É':'D')+', '+Math.abs(lon).toFixed(2)+'° '+(lon>=0?'K':'Ny');
+const sameLoc=(a,b)=>a&&b&&Math.abs(a.lat-b.lat)<0.005&&Math.abs(a.lon-b.lon)<0.005;
+function renderCur(){
+  $('#curName').textContent=st.loc.name;$('#curSub').textContent='· '+(st.loc.sub?st.loc.sub+' · ':'')+coordTxt(st.loc.lat,st.loc.lon);
+  const isFav=st.favs.some(f=>sameLoc(f,st.loc)),fb=$('#fav');
+  fb.setAttribute('aria-pressed',isFav);fb.setAttribute('aria-label',isFav?'Eltávolítás a kedvencek közül':'Hozzáadás a kedvencekhez');fb.title=isFav?'Kedvenc (kattints az eltávolításhoz)':'Kedvencekhez';
+  $('#favs').innerHTML=st.favs.map((f,i)=>`<span class="chip${sameLoc(f,st.loc)?' on':''}"><button type="button" data-f="${i}" title="${esc(f.sub||'')}">${esc(f.name)}</button><button type="button" class="x" data-fx="${i}" aria-label="${esc(f.name)} eltávolítása a kedvencek közül">×</button></span>`).join('');
+}
+
+/* ---- idő formázás a hely saját időzónájában ---- */
+const off=()=>st.data?st.data.utc_offset_seconds*1000:0;
+const L=ms=>new Date(ms+off());
+const hm=ms=>{if(ms==null)return '–';const d=L(ms);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')};
+const dayTxt=ms=>{const d=L(ms);return WD[d.getUTCDay()]+', '+MO[d.getUTCMonth()]+' '+d.getUTCDate()+'.'};
+
+/* ---- hold ---- */
+const rad=Math.PI/180,ob=rad*23.4397;
+const toDays=ms=>ms/864e5-0.5+2440588-2451545;
+function moonAlt(ms,lat,lon){
+  const d=toDays(ms),Lm=rad*(218.316+13.176396*d),M=rad*(134.963+13.064993*d),F=rad*(93.272+13.22935*d);
+  const l=Lm+rad*6.289*Math.sin(M),b=rad*5.128*Math.sin(F);
+  const ra=Math.atan2(Math.sin(l)*Math.cos(ob)-Math.tan(b)*Math.sin(ob),Math.cos(l));
+  const dec=Math.asin(Math.sin(b)*Math.cos(ob)+Math.cos(b)*Math.sin(ob)*Math.sin(l));
+  const H=rad*(280.16+360.9856235*d)+rad*lon-ra,phi=rad*lat;
+  return Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+}
+function moonEvents(t0,t1,lat,lon){
+  const ev=[],step=6e5,h0=0.133*rad;let pa=moonAlt(t0-step,lat,lon),a=moonAlt(t0,lat,lon);
+  for(let t=t0;t<t1;t+=step){
+    const na=moonAlt(t+step,lat,lon);
+    if((a-h0)*(na-h0)<0)ev.push({t:t+step/2,k:na>a?'rise':'set'});
+    if(a>pa&&a>=na)ev.push({t,k:'transit'});
+    if(a<pa&&a<=na)ev.push({t,k:'under'});
+    pa=a;a=na;
+  }
+  return ev;
+}
+const SYN=29.530588853,REF=Date.UTC(2000,0,6,18,14);
+const phase=ms=>{const age=(((ms-REF)/864e5)%SYN+SYN)%SYN;return{age,p:age/SYN,ill:(1-Math.cos(2*Math.PI*age/SYN))/2}};
+const phaseName=p=>p<.03||p>.97?'Újhold':p<.22?'Növő sarló':p<.28?'Első negyed':p<.47?'Növő hold':p<.53?'Telihold':p<.72?'Fogyó hold':p<.78?'Utolsó negyed':'Fogyó sarló';
+
+/* ---- tilalmi idők (133/2013. VM rendelet, 9. melléklet) ---- */
+const RULES={
+  altalanos:[{n:'Jászkeszeg, szilvaorrú keszeg, garda',f:[4,15],e:[5,31],size:'20 cm',lim:'3 kg'},{n:'Dévér, karikakeszeg, bodorka, ezüstkárász',none:true}],
+  ponty:[{n:'Ponty',f:[5,2],e:[5,31],size:'30 cm',lim:'3 db',note:'Rendszeres pontytelepítésű vizeken a hatóság felmentést adhat a tilalom alól.'}],
+  amur:[{n:'Amur',none:true}],
+  csuka:[{n:'Csuka',f:[2,1],e:[3,31],size:'40 cm',lim:'3 db'}],
+  sullo:[{n:'Süllő (fogassüllő)',f:[3,1],e:[4,30],size:'30 cm',lim:'3 db'}],
+  harcsa:[{n:'Harcsa',f:[5,2],e:[6,15],size:'60 cm',lim:'3 db'}]
+};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return Date.UTC(y,Math.floor(n/31)-1,n%31+1)}
+function isRest(u){
+  const d=new Date(u),wd=d.getUTCDay();if(wd===0||wd===6)return true;
+  if([101,315,501,820,1023,1101,1225,1226].includes((d.getUTCMonth()+1)*100+d.getUTCDate()))return true;
+  const E=easter(d.getUTCFullYear());return u===E-2*864e5||u===E+864e5||u===E+50*864e5;
+}
+function season(r,y){let s=Date.UTC(y,r.f[0]-1,r.f[1]),e=Date.UTC(y,r.e[0]-1,r.e[1]);while(isRest(s))s+=864e5;while(isRest(e))e-=864e5;return {s,e}}
+const md=u=>{const d=new Date(u);return MO[d.getUTCMonth()]+' '+d.getUTCDate()+'.'};
+const localDay=ms=>{const d=L(ms);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+function ruleState(r,u){
+  if(r.none)return {k:'ok',txt:'nincs országos tilalom'};
+  const y=new Date(u).getUTCFullYear();let S=season(r,y);if(u>S.e)S=season(r,y+1);
+  if(u>=S.s&&u<=S.e)return {k:'no',txt:'tilalmi időben!',S};
+  const days=Math.round((S.s-u)/864e5);
+  return days<=30?{k:'soon',txt:days+' nap múlva tilalom',S,days}:{k:'ok',txt:'horgászható',S};
+}
+function baitTip(sp,wt){
+  const T={
+    altalanos:wt<6?'Téli keszegezés: finom szerelék, csonti vagy szúnyoglárva, nagyon kevés etetés, mélyebb víz.':wt<14?'Csonti, giliszta, kukorica; mérsékelt etetés, finomabb szerelék.':'Feeder vagy úszós, etetőanyag + csonti vagy kukorica, bátrabb etetés.',
+    ponty:wt<8?'Téli pontyozás: apró csali (1–2 szem kukorica, csonti, mini bojli), alig etess, a mélyebb, szélárnyékos részeken.':wt<16?'Átmeneti víz: kis bojli, pellet, kukorica; mérsékelt etetés.':'Aktív ponty: bojli, pellet, kukorica, bőségesebb etetés; éjszaka is érdemes.',
+    amur:wt<12?'Hideg vízben az amur alig táplálkozik – ilyenkor ritka a fogás.':'Kukorica, zöld csalik (nád- vagy sáshajtás); meleg napokon felszínközelben, úszóval.',
+    csuka:wt<8?'Hideg víz: lassan vezetett gumihal, halszelet vagy kishal a fenék közelében.':wt<18?'Wobbler, villantó, gumihal a hínárszéleken, akadók mellett.':'Meleg víz: hajnalban és este, mélyebb, hűvösebb részeken próbáld.',
+    sullo:wt<8?'Lassan, a fenéken vezetett gumihal vagy halszelet; szürkületben, éjszaka.':'Gumihal, kishal; mederesések, kövezések, szürkület és éjszaka.',
+    harcsa:wt<13?'Hideg vízben a harcsa passzív – ilyenkor ritkán kap.':'Kuttyogatás, nagy halszelet, gilisztacsokor; éjszaka és front előtt a legjobb.'
+  };return T[sp]||'';
+}
+const DIRS=['északi','északkeleti','keleti','délkeleti','déli','délnyugati','nyugati','északnyugati'];
+const dirName=deg=>DIRS[Math.round((((deg%360)+360)%360)/45)%8];
+
+/* ---- pontozás ---- */
+const col=s=>s>=75?'#e8412c':s>=60?'#3fa7bf':s>=45?'#e2c26a':s>=30?'#c49a5a':'#93a5ab';
+const lab=s=>s>=75?'Kiváló kapás':s>=60?'Jó kapás':s>=45?'Közepes':s>=30?'Gyenge':'Rossz kapás';
+
+function prepare(){
+  const D=st.data,h=D.hourly,{lat,lon}=st.loc;
+  const DEF={temperature_2m:10,pressure_msl:1013,wind_speed_10m:0,wind_direction_10m:0,cloud_cover:50,precipitation:0,weather_code:0};
+  for(const k in DEF){const a=h[k]||(h[k]=[]);let last=a.find(v=>v!=null);if(last==null)last=DEF[k];for(let i=0;i<h.time.length;i++){if(a[i]==null)a[i]=last;else last=a[i]}}
+  st.T=h.time.map(t=>t*1000);
+  st.ev=moonEvents(st.T[0]-6*36e5,st.T[st.T.length-1]+30*36e5,lat,lon);
+  st.sun=D.daily.time.map((t,i)=>{const day=t*1000,end=D.daily.time[i+1]!=null?D.daily.time[i+1]*1000:day+864e5;
+    const rise=D.daily.sunrise&&D.daily.sunrise[i]!=null?D.daily.sunrise[i]*1000:day+6*36e5,set=D.daily.sunset&&D.daily.sunset[i]!=null?D.daily.sunset[i]*1000:day+18*36e5;
+    return {day,end,rise,set}});
+}
+function buildHours(spKey){
+  const h=st.data.hourly,sp=SPECIES[spKey]||SPECIES.altalanos,sun=st.sun;
+  return st.T.map((t,i)=>{
+    let sum=0,n=0;for(let j=Math.max(0,i-72);j<=i;j++){if(h.temperature_2m[j]!=null){sum+=h.temperature_2m[j];n++}}
+    const air=h.temperature_2m[i],wt=Math.max(1,0.75*(n?sum/n:air)+2.5);
+    const tS=wt<sp.lo?clamp(0.1+0.9*(wt-sp.min)/(sp.lo-sp.min),0.05,1):wt>sp.hi?clamp(1-(wt-sp.hi)/8,0.3,1):1;
+    const p=h.pressure_msl[i],dp=p-h.pressure_msl[Math.max(0,i-3)];
+    let pS=dp<-1.5?.65:dp<-0.4?1:dp<=0.4?.75:dp<=1.5?.5:.3;if(p<1005||p>1025)pS*=.8;
+    const pTxt=dp<-1.5?'gyorsan esik':dp<-0.4?'lassan esik':dp<=0.4?'stabil':dp<=1.5?'emelkedik':'gyorsan emelkedik';
+    const sd=sun.find(s=>t>=s.day&&t<s.end)||sun[0];
+    const mid=t+18e5,dr=Math.min(Math.abs(mid-sd.rise),Math.abs(mid-sd.set))/36e5,cl=(h.cloud_cover[i]||0)/100;
+    let lS,lN;
+    if(dr<=1.5){lS=1;lN='hajnal / szürkület'}else if(mid>sd.rise&&mid<sd.set){lS=Math.min(1,sp.day+cl*sp.shy*.45);lN='nappal'}else{lS=sp.night;lN='éjszaka'}
+    let soS=.35,soN='nincs';
+    for(const x of st.ev){const dm=Math.abs(mid-x.t)/6e4,major=x.k==='transit'||x.k==='under';const v=major?(dm<=60?1:dm<=90?.8:0):(dm<=45?.75:0);if(v>soS){soS=v;soN=major?'fő időszak':'mellék időszak'}}
+    const w=h.wind_speed_10m[i]||0,wS=w<3?.6:w<=20?1:w<=30?.7:w<=40?.4:.15;
+    const r=h.precipitation[i]||0,code=h.weather_code[i]||0,thunder=code>=95;
+    const rS=thunder?.1:r===0?.8:r<=1?1:r<=4?.6:.3;
+    const ph=phase(mid),dist=Math.min(ph.p,Math.abs(ph.p-.5),1-ph.p),mS=0.4+0.6*(1-dist/.25);
+    const raw=.25*tS+.2*pS+.18*lS+.15*soS+.1*wS+.07*rS+.05*mS;
+    let score=Math.round(100*raw*(0.5+0.5*tS));if(thunder)score=Math.min(score,15);
+    return {t,score,thunder,wt,air,tS,p,dp,pS,pTxt,lS,lN,cl,soS,soN,w,wd:h.wind_direction_10m[i],wS,r,rS,ph,mS};
+  });
+}
+function compute(){
+  const sun=st.sun,prevT=st.sel?st.sel.t:null;
+  st.hours=buildHours(st.sp);
+  const now=Date.now();
+  st.days=sun.filter(s=>s.end>now).map(s=>{
+    const hs=st.hours.filter(x=>x.t>=s.day&&x.t<s.end);
+    let cand=hs.filter(x=>x.t+36e5>now);if(cand.length<3)cand=hs.slice(-3);
+    let best=-1,bi=0;
+    for(let i=0;i+2<cand.length;i++){const a=(cand[i].score+cand[i+1].score+cand[i+2].score)/3;if(a>best){best=a;bi=i}}
+    if(best<0&&cand.length){best=Math.max(...cand.map(x=>x.score));bi=0}
+    return {...s,hs,peak:Math.round(Math.max(0,best)),from:cand[bi]?cand[bi].t:s.day,to:cand[bi]?cand[Math.min(bi+2,cand.length-1)].t+36e5:s.day};
+  }).filter(d=>d.hs.length>=12).slice(0,7);
+  if(st.day>=st.days.length)st.day=0;
+  pickDefault();
+  if(prevT!=null&&st.days[st.day]){const m=st.days[st.day].hs.find(x=>x.t===prevT);if(m)st.sel=m}
+  render();
+}
+function pickDefault(){
+  const d=st.days[st.day];if(!d)return;const now=Date.now();
+  st.sel=st.day===0?(d.hs.find(x=>now>=x.t&&now<x.t+36e5)||d.hs[0]):d.hs.reduce((a,b)=>b.score>a.score?b:a,d.hs[0]);
+}
+
+/* ---- megjelenítés ---- */
+function render(){renderHero();renderDays();renderBest();drawChart();renderSide()}
+function renderBanner(x){
+  const ban=$('#ban'),u=localDay(x.t),rs=(RULES[st.sp]||[]).filter(r=>!r.none).map(r=>({r,s:ruleState(r,u)}));
+  const no=rs.filter(o=>o.s.k==='no'),soon=rs.filter(o=>o.s.k==='soon');
+  if(no.length){ban.className='ban';ban.textContent='Tilalmi idő: '+no.map(o=>o.r.n+' ('+md(o.s.S.s)+' – '+md(o.s.S.e)+')').join(', ')+'. Ebben az időszakban tilos a fogása – ha véletlenül horogra akad, azonnal, kíméletesen vissza kell engedni.';ban.hidden=false}
+  else if(soon.length){ban.className='ban soon';ban.textContent='Hamarosan tilalom: '+soon.map(o=>o.r.n+', kezdete: '+md(o.s.S.s)+' ('+o.s.days+' nap múlva)').join(', ')+'.';ban.hidden=false}
+  else ban.hidden=true;
+}
+function bestWindows(){
+  const now=Date.now(),first=st.days[0],last=st.days[st.days.length-1];if(!first)return [];
+  const hs=st.hours.filter(x=>x.t+36e5>now&&x.t>=first.day&&x.t<last.end),win=[];
+  for(let i=0;i+2<hs.length;i++){const a=hs.slice(i,i+3);if(a[2].t-a[0].t!==2*36e5||a.some(x=>x.thunder))continue;win.push({t:a[0].t,end:a[2].t+36e5,s:Math.round((a[0].score+a[1].score+a[2].score)/3),pk:a.reduce((p,c)=>c.score>p.score?c:p)})}
+  win.sort((a,b)=>b.s-a.s||a.t-b.t);
+  const out=[];for(const w of win){if(out.every(o=>w.end<=o.t||w.t>=o.end))out.push(w);if(out.length===3)break}
+  return out.sort((a,b)=>a.t-b.t);
+}
+function renderBest(){
+  st.best=bestWindows();
+  $('#best').innerHTML=st.best.length?st.best.map((w,i)=>`<button type="button" class="bcard" data-b="${i}" style="border-color:${col(w.s)}"><span>${dayTxt(w.t)}</span><span class="n">${hm(w.t)}–${hm(w.end)}</span><small>${w.s} pont átlagosan · ${lab(w.s).toLowerCase()} · ${w.pk.lN}</small></button>`).join(''):'<p class="note">Nincs elég adat a következő napokra.</p>';
+}
+function renderRules(){
+  const sel=st.sel;if(!sel)return;const u=localDay(sel.t);
+  $('#rulesTitle').textContent='Szabályok és csali – '+SPECIES[st.sp].n;
+  $('#rules').innerHTML=(RULES[st.sp]||[]).map(r=>{const s=ruleState(r,u);
+    const body=r.none?'<p>Nincs országos tilalmi idő és legkisebb méret a rendeletben – a helyi horgászrend ettől eltérhet.</p>'
+      :`<p>Tilalom: ${md(Date.UTC(2001,r.f[0]-1,r.f[1]))} – ${md(Date.UTC(2001,r.e[0]-1,r.e[1]))}${s.S?' (pontosan '+new Date(s.S.s).getUTCFullYear()+': '+md(s.S.s)+' – '+md(s.S.e)+')':''}</p><p>Legkisebb méret: ${r.size} · napi kvóta: ${r.lim}</p>${r.note?'<p>'+r.note+'</p>':''}`;
+    return `<div class="rule"><b>${r.n}</b><span class="tag ${s.k}">${s.txt}</span>${body}</div>`}).join('');
+  $('#bait').innerHTML=`<b>Csali és módszer most</b> <span style="color:var(--mute)">(becsült víz ${sel.wt.toFixed(1)} °C)</span><p style="margin:4px 0 0">${esc(baitTip(st.sp,sel.wt))}</p>`;
+}
+function renderHero(){
+  const x=st.sel;if(!x)return;
+  $('#score').textContent=x.score;$('#score').style.color=x.score>=75?'#ff7a66':'#f4f8f9';
+  $('#label').textContent=lab(x.score);
+  $('#when').textContent=dayTxt(x.t)+' · '+hm(x.t)+' · '+st.loc.name+' · '+SPECIES[st.sp].n;
+  $('#fl').style.transform='translateY('+(-45+1.5*x.score)+'px)';
+  const rows=[
+    ['Vízhőmérséklet (becsült)',x.wt.toFixed(1)+' °C',x.tS],
+    ['Légnyomás',Math.round(x.p)+' hPa, '+x.pTxt,x.pS],
+    ['Napszak, fény',x.lN+(x.lN==='nappal'?', felhő '+Math.round(x.cl*100)+'%':''),x.lS],
+    ['Hold (szolunáris)',x.soN,x.soS],
+    ['Szél',Math.round(x.w)+' km/h'+(x.w>=2?', '+dirName(x.wd):''),x.wS],
+    ['Csapadék',x.thunder?'zivatar!':x.r.toFixed(1)+' mm',x.rS],
+    ['Holdfázis',phaseName(x.ph.p).toLowerCase()+', '+Math.round(x.ph.ill*100)+'%',x.mS]
+  ];
+  $('#facts').innerHTML=rows.map(r=>`<div class="f"><b>${r[0]}</b><span>${esc(r[1])}</span><div class="meter"><i style="width:${Math.round(r[2]*100)}%;background:${col(r[2]*100)}"></i></div></div>`).join('');
+  const tips=[];
+  if(x.thunder)tips.push('Zivatar várható – nyílt vízen, hosszú bottal ilyenkor ne horgássz!');
+  if(x.pTxt==='lassan esik')tips.push('Lassan eső légnyomás: front előtt a halak gyakran aktívabbak.');
+  if(x.pTxt.includes('emelkedik'))tips.push('Emelkedő nyomás (front után): sokszor óvatos, lusta a kapás.');
+  if(x.tS<.4)tips.push('Hideg víz a választott halnak: lassú anyagcsere – kisebb csali, lassabb vezetés, mélyebb víz.');
+  if(x.lN==='hajnal / szürkület')tips.push('Hajnal és szürkület: általában a nap legjobb időszaka.');
+  if(x.soN==='fő időszak')tips.push('A hold fő időszaka (delelés körül): a szolunáris elmélet szerint élénkebb táplálkozás.');
+  if(x.w>30)tips.push('Erős szél: a széllel szembeni parton gyűlik a táplálék, de nehéz a kapásjelzés.');
+  if(x.w>=8&&(dirName(x.wd)==='keleti'||dirName(x.wd)==='északkeleti'))tips.push('Keleti szél: a horgászhagyomány szerint ilyenkor gyakran gyengébb a kapás (ezt nem pontozza).');
+  if(!tips.length)tips.push(x.score>=60?'Kedvező órák – érdemes most vízparton lenni.':'Átlagos körülmények; a jobb órákat lásd a diagramon.');
+  $('#tips').innerHTML=tips.slice(0,3).map(t=>`<li>${esc(t)}</li>`).join('');
+  renderBanner(x);renderRules();
+}
+function renderDays(){
+  $('#days').innerHTML=st.days.map((d,i)=>{const dt=L(d.day);return `<button class="day${i===st.day?' on':''}" data-d="${i}"><div class="wd">${i===0?'Ma':WDS[dt.getUTCDay()]+' '+dt.getUTCDate()+'.'}</div><div class="sc">${d.peak}</div><div class="bw">legjobb ${hm(d.from)}–${hm(d.to)}</div><span class="dot" style="background:${col(d.peak)}"></span></button>`}).join('');
+}
+const chart=$('#chart');
+function drawChart(){
+  const W=chart.clientWidth,H=chart.clientHeight,d=st.days[st.day];if(!W||!d)return;
+  $('#chartTitle').textContent='Óránkénti előrejelzés – '+dayTxt(d.day);
+  const span=(d.end-d.day)/36e5,pl=6,pr=6,pt=30,pb=24,cw=W-pl-pr,ch=H-pt-pb,bw=cw/span,xT=t=>pl+clamp((t-d.day)/36e5,0,span)*bw;
+  let o=`<rect class="night" x="${pl}" y="${pt}" width="${Math.max(0,xT(d.rise)-pl)}" height="${ch}"/><rect class="night" x="${xT(d.set)}" y="${pt}" width="${Math.max(0,pl+cw-xT(d.set))}" height="${ch}"/>`;
+  for(const x of d.hs){const X=xT(x.t),bh=Math.max(2,ch*x.score/100);
+    o+=`<rect x="${X+1.5}" y="${pt+ch-bh}" width="${Math.max(1,bw-3)}" height="${bh}" rx="2" fill="${col(x.score)}"${x===st.sel?' class="on"':''}/>`;}
+  const every=W<520?6:3;
+  for(const x of d.hs){const hr=L(x.t).getUTCHours();if(hr%every===0)o+=`<text class="tk" x="${xT(x.t)+bw/2}" y="${H-6}">${hr}</text>`}
+  for(const e of st.ev){if(e.t<d.day||e.t>=d.end)continue;const X=xT(e.t),mj=e.k==='transit'||e.k==='under';
+    o+=`<line class="${mj?'mj':'mn'}" x1="${X}" x2="${X}" y1="${pt-4}" y2="${pt+ch}"/><text class="ml" x="${clamp(X,18,W-18)}" y="${pt-10}">${mj?'Fő':W<520?'M':'Mell.'}</text>`;}
+  for(const x of d.hs)o+=`<rect class="hit" data-i="${st.hours.indexOf(x)}" x="${xT(x.t)}" y="0" width="${bw}" height="${H}"><title>${hm(x.t)} – ${x.score} pont</title></rect>`;
+  chart.innerHTML=o;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(chart);
+function moonSvg(ph){
+  const r=26,c=32,waxing=ph.age<SYN/2,rx=r*Math.abs(1-2*ph.ill);
+  const a1=waxing?1:0,a2=waxing?(ph.ill<.5?0:1):(ph.ill<.5?1:0);
+  return `<circle cx="${c}" cy="${c}" r="${r}" fill="#2b3f46"/><path d="M${c} ${c-r} A${r} ${r} 0 0 ${a1} ${c} ${c+r} A${rx} ${r} 0 0 ${a2} ${c} ${c-r}Z" fill="#f2ead0"/>`;
+}
+function renderSide(){
+  const d=st.days[st.day];if(!d)return;
+  const ph=phase(d.day+12*36e5);
+  $('#moon').innerHTML=moonSvg(ph);$('#mname').textContent=phaseName(ph.p);$('#mill').textContent='megvilágítottság '+Math.round(ph.ill*100)+'%';
+  const evs=st.ev.filter(e=>e.t>=d.day&&e.t<d.end),get=k=>evs.filter(e=>e.k===k).map(e=>hm(e.t)).join(', ')||'–';
+  $('#mkv').innerHTML=[['Holdkelte',get('rise')],['Delelés (fő)',get('transit')],['Holdnyugta',get('set')],['Alsó delelés (fő)',get('under')]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  const hs=d.hs,mn=Math.min(...hs.map(x=>x.air)),mx=Math.max(...hs.map(x=>x.air)),wmax=Math.max(...hs.map(x=>x.w)),rsum=hs.reduce((a,x)=>a+x.r,0);
+  $('#skv').innerHTML=[['Napkelte',hm(d.rise)],['Napnyugta',hm(d.set)],['Levegő',Math.round(mn)+' … '+Math.round(mx)+' °C'],['Legerősebb szél',Math.round(wmax)+' km/h'],['Csapadék összesen',rsum.toFixed(1)+' mm'],['Légnyomás délben',Math.round((hs.find(x=>L(x.t).getUTCHours()===12)||hs[0]).p)+' hPa']].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+}
+
+/* ---- adatok ---- */
+let loadTok=0;
+async function load(loc,isNew){
+  loc=loc||st.loc;const tok=++loadTok;
+  status('Időjárási adatok letöltése: '+loc.name+'…');
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&past_days=3&forecast_days=7&wind_speed_unit=kmh`;
+  try{
+    const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();if(tok!==loadTok)return;
+    if(!data.hourly||!data.hourly.time||!data.hourly.time.length||!data.daily||!data.daily.time)throw new Error('hiányos válasz');
+    st.loc=loc;st.data=data;st.fetched=Date.now();if(isNew){st.day=0;st.sel=null}
+    save();renderCur();prepare();compute();renderLog();
+    if(data._savedAt){const d=new Date(data._savedAt);status('Nincs internet – a '+MO[d.getMonth()]+' '+d.getDate()+'. '+d.toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})+'-kor mentett adatokat látod.',true)}
+    else status('Frissítve: '+new Date().toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'}));
+  }catch(err){if(tok!==loadTok)return;status('Nem sikerült letölteni az adatokat ('+loc.name+') – van internetkapcsolat? ('+err.message+')',true)}
+}
+$('#sp').innerHTML=Object.entries(SPECIES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+$('#sp').value=st.sp;
+$('#sp').addEventListener('change',e=>{st.sp=e.target.value;save();if(st.data)compute()});
+
+/* ---- kereső lenyíló listával ---- */
+const q=$('#q'),list=$('#list'),combo=$('#combo');
+let items=[],act=-1,sTok=0,timer=null,pendingEnter=false;
+const fold=s=>Array.from(s,c=>c.normalize('NFD')[0].toLowerCase()).join('');
+function hl(name,qs){const i=fold(name).indexOf(fold(qs));if(i<0||!qs)return esc(name);return esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+qs.length))+'</mark>'+esc(name.slice(i+qs.length))}
+const subOf=x=>[x.admin2&&x.admin2!==x.admin1?x.admin2:'',x.admin1,x.country].filter(Boolean).join(', ');
+function openList(html){list.innerHTML=html;list.hidden=false;q.setAttribute('aria-expanded','true')}
+function closeList(){list.hidden=true;q.setAttribute('aria-expanded','false');act=-1;q.removeAttribute('aria-activedescendant')}
+function setAct(i){act=i;list.querySelectorAll('[data-r]').forEach(li=>{const on=+li.dataset.r===i;li.classList.toggle('act',on);li.setAttribute('aria-selected',on)});
+  const el=document.getElementById('opt'+i);if(el){el.scrollIntoView({block:'nearest'});q.setAttribute('aria-activedescendant','opt'+i)}}
+function showItems(qs){
+  if(!items.length){openList('<li class="info">Nincs találat erre: '+esc(qs)+'</li>');return}
+  openList(items.map((x,i)=>`<li id="opt${i}" role="option" data-r="${i}" aria-selected="false">${hl(x.name,qs)}<small>${esc(subOf(x))}</small></li>`).join(''));
+  setAct(0);
+}
+async function search(v){
+  const tok=++sTok;
+  try{
+    const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=hu&format=json&name='+encodeURIComponent(v));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();if(tok!==sTok||q.value.trim()!==v)return;
+    const res=(j.results||[]).filter(x=>isFinite(x.latitude)&&isFinite(x.longitude)&&x.name);
+    res.sort((a,b)=>(b.country_code==='HU')-(a.country_code==='HU'));
+    items=res.slice(0,8);
+    if(document.activeElement===q||pendingEnter)showItems(v);
+    if(pendingEnter&&items.length)choose(0);
+    pendingEnter=false;
+  }catch(err){if(tok!==sTok)return;items=[];pendingEnter=false;openList('<li class="info">A keresés nem sikerült – van internetkapcsolat? ('+esc(err.message)+')</li>')}
+}
+function choose(i){
+  const x=items[i];if(!x)return;
+  const loc={name:x.name,sub:[x.admin1,x.country].filter(Boolean).join(', '),lat:+(+x.latitude).toFixed(4),lon:+(+x.longitude).toFixed(4)};
+  q.value='';combo.classList.remove('has');items=[];clearTimeout(timer);sTok++;closeList();q.blur();
+  load(loc,true);
+}
+q.addEventListener('input',()=>{
+  const v=q.value.trim();combo.classList.toggle('has',q.value.length>0);clearTimeout(timer);items=[];pendingEnter=false;sTok++;
+  if(v.length<2){if(v.length===1)openList('<li class="info">Írj még legalább egy betűt…</li>');else closeList();return}
+  openList('<li class="info">Keresés…</li>');
+  timer=setTimeout(()=>search(v),250);
+});
+q.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();if(!items.length)return;if(list.hidden)showItems(q.value.trim());else setAct((act+1)%items.length)}
+  else if(e.key==='ArrowUp'){e.preventDefault();if(items.length&&!list.hidden)setAct((act-1+items.length)%items.length)}
+  else if(e.key==='Enter'){e.preventDefault();if(items.length&&!list.hidden)choose(act<0?0:act);else if(q.value.trim().length>=2)pendingEnter=true}
+  else if(e.key==='Escape'){if(!list.hidden){e.preventDefault();closeList()}}
+});
+q.addEventListener('focus',()=>{if(items.length&&q.value.trim().length>=2)showItems(q.value.trim())});
+q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q)closeList()},120));
+list.addEventListener('mousedown',e=>{e.preventDefault();const li=e.target.closest('[data-r]');if(li)choose(+li.dataset.r)});
+list.addEventListener('mousemove',e=>{const li=e.target.closest('[data-r]');if(li&&+li.dataset.r!==act)setAct(+li.dataset.r)});
+$('#clr').addEventListener('click',()=>{q.value='';combo.classList.remove('has');items=[];clearTimeout(timer);sTok++;closeList();q.focus()});
+$('#sf').addEventListener('submit',e=>e.preventDefault());
+$('#geo').addEventListener('click',()=>{
+  if(!navigator.geolocation){status('A böngésző nem adja meg a helyet – keress rá névvel.',true);return}
+  status('Hely lekérése…');
+  navigator.geolocation.getCurrentPosition(p=>load({name:'Saját hely',sub:'GPS alapján',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)},true),
+    ()=>status('Nem kaptam meg a helyet – engedélyezd a böngészőben, vagy keress rá névvel.',true),{timeout:10000,maximumAge:600000});
+});
+$('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;st.day=+b.dataset.d;pickDefault();render()});
+chart.addEventListener('click',e=>{const r=e.target.closest('[data-i]');if(!r)return;st.sel=st.hours[+r.dataset.i];renderHero();drawChart()});
+
+/* ---- legjobb időszakok, megosztás ---- */
+$('#best').addEventListener('click',e=>{
+  const b=e.target.closest('[data-b]');if(!b)return;const w=st.best[+b.dataset.b];if(!w)return;
+  const di=st.days.findIndex(d=>w.pk.t>=d.day&&w.pk.t<d.end);if(di<0)return;
+  st.day=di;st.sel=st.days[di].hs.find(x=>x.t===w.pk.t)||st.days[di].hs[0];render();
+  $('#chartTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+});
+async function copyText(txt,btn){
+  const old=btn.textContent;let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){
+    const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    try{ok=document.execCommand('copy')}catch(e2){ok=false}ta.remove();
+  }
+  btn.textContent=ok?'Másolva!':'Nem sikerült másolni';setTimeout(()=>{btn.textContent=old},1800);
+}
+$('#share').addEventListener('click',e=>{
+  if(!st.best||!st.best.length)return;
+  const txt='Kapásjelző – '+st.loc.name+', '+SPECIES[st.sp].n+'\nA hét legjobb időszakai:\n'+st.best.map(w=>'• '+dayTxt(w.t)+' '+hm(w.t)+'–'+hm(w.end)+': '+w.s+' pont ('+lab(w.s).toLowerCase()+')').join('\n');
+  copyText(txt,e.currentTarget);
+});
+
+/* ---- kedvencek, frissítés ---- */
+$('#fav').addEventListener('click',()=>{
+  const i=st.favs.findIndex(f=>sameLoc(f,st.loc));
+  if(i>=0)st.favs.splice(i,1);else{if(st.favs.length>=12)st.favs.shift();st.favs.push({...st.loc})}
+  save();renderCur();
+});
+$('#favs').addEventListener('click',e=>{
+  const x=e.target.closest('[data-fx]');if(x){st.favs.splice(+x.dataset.fx,1);save();renderCur();return}
+  const b=e.target.closest('[data-f]');if(b){const f=st.favs[+b.dataset.f];if(f&&!sameLoc(f,st.loc))load({...f},true)}
+});
+$('#refresh').addEventListener('click',()=>load(st.loc,false));
+setInterval(()=>{if(!document.hidden&&st.fetched&&Date.now()-st.fetched>30*6e4)load(st.loc,false)},6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.fetched&&Date.now()-st.fetched>30*6e4)load(st.loc,false)});
+
+/* ---- fogási napló ---- */
+const LKEY='kapasjelzo-naplo';let log=[],lastDel=null,storageOk=true;
+try{const a=JSON.parse(localStorage.getItem(LKEY)||'[]');if(Array.isArray(a))log=a.filter(o=>o&&isFinite(o.t))}catch(e){storageOk=false}
+const saveLog=()=>{try{localStorage.setItem(LKEY,JSON.stringify(log));return true}catch(e){storageOk=false;return false}};
+const LOGSP={...Object.fromEntries(Object.entries(SPECIES).map(([k,v])=>[k,v.n])),egyeb:'Egyéb'};
+$('#ls').innerHTML=Object.entries(LOGSP).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+const pad=n=>String(n).padStart(2,'0');
+const dtLocal=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const dtTxt=ms=>{const d=new Date(ms);return d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+'. '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function resetLogForm(){$('#lt').value=dtLocal(Date.now());$('#ls').value=st.sp;$('#ln').value=1;$('#lw').value='';$('#lc').value=''}
+function scoreAt(ms,spKey){
+  if(!st.data||!st.T||!st.T.length)return null;
+  const i=st.T.findIndex(t=>ms>=t&&ms<t+36e5);if(i<0)return null;
+  return buildHours(SPECIES[spKey]?spKey:st.sp)[i].score;
+}
+const nf=(v,d)=>v==null||v===''?'':Number(v).toLocaleString('hu-HU',{maximumFractionDigits:d});
+function renderLog(){
+  const rows=[...log].sort((a,b)=>b.t-a.t);
+  const sc=log.filter(o=>o.score!=null),avg=sc.length?Math.round(sc.reduce((a,o)=>a+o.score,0)/sc.length):null;
+  const good=sc.length?Math.round(100*sc.filter(o=>o.score>=60).length/sc.length):null;
+  const pcs=log.reduce((a,o)=>a+(+o.n||0),0),kg=log.reduce((a,o)=>a+(+o.kg||0),0);
+  let s=log.length?`<span><b>${log.length}</b>bejegyzés</span><span><b>${pcs}</b>hal</span>${kg?`<span><b>${nf(kg,2)}</b>kg</span>`:''}${avg!=null?`<span><b>${avg}</b>pont átlagosan a fogásaid idején</span><span><b>${good}%</b>jó (60+) jelzésnél</span>`:''}`:'';
+  if(lastDel)s+=`<span>Bejegyzés törölve. <button type="button" class="sec sm" id="undo">Visszavonás</button></span>`;
+  if(!storageOk)s+=`<span style="color:var(--red)">Ebben a böngészőben nem menthető a napló – másold ki CSV-be, mielőtt bezárod!</span>`;
+  $('#lstats').innerHTML=s;
+  $('#lbody').innerHTML=rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Időpont</th><th>Hely</th><th>Halfaj</th><th class="num">Db</th><th class="num">Súly</th><th class="num">Jelzés</th><th>Megjegyzés</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(dtTxt(o.t))}</td><td>${esc(o.loc||'')}</td><td>${esc(LOGSP[o.sp]||o.sp||'')}</td><td class="num">${esc(o.n)}</td><td class="num">${o.kg?esc(nf(o.kg,2))+' kg':''}</td><td class="num">${o.score!=null?`<span style="color:${col(o.score)};font-weight:600">${esc(o.score)}</span>`:'–'}</td><td>${esc(o.c||'')}</td><td><button type="button" class="del" data-del="${esc(o.id)}" aria-label="Bejegyzés törlése">Törlés</button></td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="empty">Még nincs bejegyzés. Az első fogásod után itt látod majd, mit jelzett akkor a program.</p>';
+}
+$('#lf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=new Date($('#lt').value).getTime();if(!isFinite(t)){$('#lt').focus();return}
+  const n=Math.max(1,Math.round(+$('#ln').value||1)),kgv=$('#lw').valueAsNumber,sp=$('#ls').value;
+  const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,sp,n,kg:isFinite(kgv)&&kgv>0?Math.round(kgv*100)/100:null,c:$('#lc').value.trim().slice(0,120),loc:st.loc.name,lat:st.loc.lat,lon:st.loc.lon,score:scoreAt(t,sp)};
+  log.push(o);lastDel=null;saveLog();resetLogForm();renderLog();
+  const btn=e.submitter||$('#lf button[type=submit]'),old=btn.textContent;btn.textContent=o.score!=null?'Mentve – akkor '+o.score+' pont volt':'Mentve (erre az időre nincs adat)';setTimeout(()=>{btn.textContent=old},2500);
+});
+$('#lbody').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=log.findIndex(o=>o.id===b.dataset.del);if(i<0)return;lastDel=log.splice(i,1)[0];saveLog();renderLog()});
+$('#lstats').addEventListener('click',e=>{if(e.target.id==='undo'&&lastDel){log.push(lastDel);lastDel=null;saveLog();renderLog()}});
+const csvCell=v=>{const s=v==null?'':String(v);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const toCSV=()=>[['Időpont','Hely','Szélesség','Hosszúság','Halfaj','Darab','Súly (kg)','Jelzés (pont)','Megjegyzés'],...[...log].sort((a,b)=>a.t-b.t).map(o=>[dtTxt(o.t),o.loc,o.lat,o.lon,LOGSP[o.sp]||o.sp,o.n,o.kg!=null?String(o.kg).replace('.',','):'',o.score!=null?o.score:'',o.c])].map(r=>r.map(csvCell).join(';')).join('\r\n');
+$('#lcopy').addEventListener('click',e=>{if(!log.length){e.currentTarget.textContent='A napló üres';const b=e.currentTarget;setTimeout(()=>{b.textContent='Napló másolása (CSV)'},1500);return}copyText(toCSV(),e.currentTarget)});
+$('#ldl').addEventListener('click',e=>{
+  const b=e.currentTarget;if(!log.length){b.textContent='A napló üres';setTimeout(()=>{b.textContent='Napló letöltése (CSV)'},1500);return}
+  const name='fogasi-naplo-'+dtLocal(Date.now()).slice(0,10)+'.csv',blob=new Blob(['﻿'+toCSV()],{type:'text/csv;charset=utf-8'});
+  if(isIOS&&navigator.canShare){try{const file=new File([blob],name,{type:'text/csv'});if(navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Fogási napló'}).catch(()=>{});return}}catch(err){}}
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='fogasi-naplo-'+dtLocal(Date.now()).slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+
+/* ---- telepíthető alkalmazás (iPhone, Android) ---- */
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+try{if(isIOS&&!standalone&&localStorage.getItem('kapasjelzo-ioshint')!=='0')$('#ioshint').hidden=false}catch(e){if(isIOS&&!standalone)$('#ioshint').hidden=false}
+$('#iosx').addEventListener('click',()=>{$('#ioshint').hidden=true;try{localStorage.setItem('kapasjelzo-ioshint','0')}catch(e){}});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+window.addEventListener('online',()=>load(st.loc,false));
+
+resetLogForm();renderLog();
+renderCur();
+load();
+}
+</script>
+</body>
+</html>
