@@ -1,6 +1,6 @@
 /* Kapásjelző – service worker
    Új verzió feltöltésekor írd át a VER értékét (pl. v2), így a telefonok frissítenek. */
-const VER = 'kapasjelzo-app-v4';
+const VER = 'kapasjelzo-app-v5';
 const DATA = 'kapasjelzo-data';
 const FONTS = 'kapasjelzo-fonts';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
